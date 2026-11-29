@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS dash_city_master (
   osm_validated     BOOLEAN,                          -- wiki note '検証済'
   boundary_geom     GEOMETRY(MultiPolygon, 4326),     -- N03 admin boundary (load_n03_boundaries.py). nullable: special datasets / cities absent from N03 fall back to plateau_coverage.
   repr_point        GEOMETRY(Point, 4326),            -- ST_PointOnSurface of boundary_geom (or plateau_coverage fallback). Used by the drawer to deep-link OSM/Rapid with #map=zoom/lat/lon.
+  link_point        GEOMETRY(Point, 4326),            -- Landing point for the "open in Rapid" link: an OSM place node (dash_place_node) or the plateau_coverage interior point. NULL = not computed yet.
   updated_at        TIMESTAMPTZ DEFAULT now()
 );
 -- Spatial index for point-in-boundary probes (OSM building city_code assignment).
@@ -27,6 +28,7 @@ CREATE INDEX IF NOT EXISTS dash_city_master_boundary_idx ON dash_city_master USI
 -- if the column already exists from the CREATE TABLE above; it covers the case where
 -- dash_city_master was created before this column was introduced.
 ALTER TABLE dash_city_master ADD COLUMN IF NOT EXISTS repr_point GEOMETRY(Point, 4326);
+ALTER TABLE dash_city_master ADD COLUMN IF NOT EXISTS link_point GEOMETRY(Point, 4326);
 
 -- 4.2 OSM building cache (from public extract; created during PoC).
 CREATE TABLE IF NOT EXISTS dash_osm_buildings (
@@ -130,3 +132,13 @@ CREATE TABLE IF NOT EXISTS dash_ward_stats (
   import_rate        NUMERIC(5,2),
   computed_at        TIMESTAMPTZ
 );
+
+-- 4.7 OSM place nodes (place=city|town|village) loaded by load_place_nodes.py.
+-- Source for dash_city_master.link_point. The whole table is replaced on each load.
+CREATE TABLE IF NOT EXISTS dash_place_node (
+  osm_id  BIGINT PRIMARY KEY,                -- OSM node id
+  place   TEXT NOT NULL,                     -- city / town / village
+  name    TEXT NOT NULL,
+  geom    GEOMETRY(Point, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dash_place_node_geom_idx ON dash_place_node USING GIST (geom);
