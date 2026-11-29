@@ -51,6 +51,7 @@ WITH place_cand AS (
 cov_pt AS (
   SELECT c.city_code, ST_PointOnSurface(ST_Collect(c.geom)) AS geom
   FROM plateau_coverage c
+  WHERE c.geom IS NOT NULL AND NOT ST_IsEmpty(c.geom)
   GROUP BY c.city_code
 ),
 cov_cand AS (

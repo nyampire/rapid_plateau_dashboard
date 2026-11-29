@@ -118,13 +118,22 @@ python3 ingest/load_city_master.py data/plateau_city_master_2025.csv --postgres-
 # 3. 行政界を入れる (年に一度。N03 の geojson / shp / gml を渡す)
 python3 ingest/load_n03_boundaries.py <N03 のファイル> --postgres-url "$DATABASE_URL"
 
-# 4. 週次の処理をまとめて実行する
+# 4. placeノードを入れる (年に一度。抽出は手元のPCで行い、できた小さなファイルを渡す)
+osmium tags-filter -O -o place.osm.pbf japan-latest.osm.pbf n/place=city,town,village
+osmium export -O --add-unique-id=type_id --geometry-types=point -f geojsonseq -o place.geojsonseq place.osm.pbf
+python3 ingest/load_place_nodes.py <place.geojsonseq> --postgres-url "$DATABASE_URL"
+
+# 5. 週次の処理をまとめて実行する
 ./run_batch.sh --postgres-url "$DATABASE_URL"
 ./run_batch.sh --postgres-url "$DATABASE_URL" --regions "shikoku kyushu"   # 地域を絞る
 ```
 
 `parse_wiki_imports.py`は`--dry-run`を付けると、データベースに書かずに読み取り結果だけを表示します。
 `compute_stats.py`の`--city`は、試験のために1都市だけを計算するオプションです。
+
+placeノードの抽出は`osmium tags-filter`を使うので、メモリに余裕のある手元のPCで実行してください。
+小さなサーバで日本全体のpbfに対して実行しないでください。
+サーバに渡すのは、抽出でできた小さな`place.geojsonseq`だけです。
 
 OSMの建物を取り出すときに`osmium tags-filter`を使わないでください。
 メモリが1GBほどのサーバでは、メモリ不足で落ちる寸前まで使います（`docs/DESIGN.md`の11章）。

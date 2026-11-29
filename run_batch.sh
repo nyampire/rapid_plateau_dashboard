@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Weekly PLATEAU dashboard aggregation batch.
-# Phases (DESIGN.md §5): wiki status -> per-region OSM fetch+load -> per-city stats + rollup.
+# Phases (DESIGN.md §5): wiki status -> per-region OSM fetch+load -> per-city stats + rollup -> link points.
 # A flock guards against concurrent runs; compute_stats also takes a DB advisory lock.
 # Temp pbf/geojsonseq are removed via trap (disk safety).
 #

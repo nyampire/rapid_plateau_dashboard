@@ -15,10 +15,10 @@ def _city(cur, code=CODE, name=NAME, boundary=True):
 
 
 def _place(cur, osm_id, place, lon_lat, name=NAME):
-    replace_place_nodes_append(cur, [(osm_id, place, name, lon_lat[0], lon_lat[1])])
+    _replace_place_nodes_append(cur, [(osm_id, place, name, lon_lat[0], lon_lat[1])])
 
 
-def replace_place_nodes_append(cur, rows):
+def _replace_place_nodes_append(cur, rows):
     cur.execute("SELECT osm_id, place, name, ST_X(geom), ST_Y(geom) FROM dash_place_node")
     replace_place_nodes(cur, cur.fetchall() + rows)
 
@@ -114,6 +114,20 @@ def test_none_when_no_candidates_clears_old_value(db):
         assert counts == {"place": 0, "coverage": 0, "none": 1}
 
 
+def test_empty_coverage_geometry_gives_no_candidate(db):
+    """空の範囲は POINT EMPTY を作らず、候補なしとして扱う（APIの COALESCE が効く）。"""
+    with db.cursor() as cur:
+        _city(cur)
+        cur.execute(
+            "INSERT INTO plateau_coverage(city_code, geom) "
+            "VALUES (%s, ST_GeomFromText('POLYGON EMPTY', 4326))", (CODE,))
+        counts = update_link_points(cur)
+        assert _link(cur) is None
+        cur.execute("SELECT link_point IS NULL FROM dash_city_master WHERE city_code=%s", (CODE,))
+        assert cur.fetchone()[0] is True
+        assert counts == {"place": 0, "coverage": 0, "none": 1}
+
+
 def test_place_outside_boundary_ignored(db):
     with db.cursor() as cur:
         _city(cur)
@@ -171,7 +185,7 @@ def test_no_place_candidate_without_boundary(db):
         assert _is(_link(cur), COV)
 
 
-def test_other_city_buildings_not_confused_by_name(db):
+def test_same_name_city_elsewhere_ignored(db):
     """同じ名前の市が2つあっても、行政界で決まる。"""
     with db.cursor() as cur:
         _city(cur)

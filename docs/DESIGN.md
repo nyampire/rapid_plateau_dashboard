@@ -252,7 +252,9 @@ Phase 4: 都市別 統計
   - §2.1 の交差判定 SQL を city 単位で実行 → dash_city_stats
 Phase 5: 全体ロールアップ
   - 母集団 = dash_city_master 全 306 → dash_progress_history に追記
-Phase 6: （任意）ダッシュ用 MatView リフレッシュ
+Phase 6: 都市のリンク先の点を選ぶ
+  - placeノードか plateau_coverage の内側の点を選び、dash_city_master.link_point に書く（choose_link_points.py）
+Phase 7: （任意）ダッシュ用 MatView リフレッシュ
 （※ 作業者集計はスコープ外。将来 Phase として追加）
 ```
 
