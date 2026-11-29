@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS dash_city_master (
   osm_validated     BOOLEAN,                          -- wiki note '検証済'
   boundary_geom     GEOMETRY(MultiPolygon, 4326),     -- N03 admin boundary (load_n03_boundaries.py). nullable: special datasets / cities absent from N03 fall back to plateau_coverage.
   repr_point        GEOMETRY(Point, 4326),            -- ST_PointOnSurface of boundary_geom (or plateau_coverage fallback). Used by the drawer to deep-link OSM/Rapid with #map=zoom/lat/lon.
-  link_point        GEOMETRY(Point, 4326),            -- Landing point for the "open in Rapid" link: an OSM place node (dash_place_node) or the plateau_coverage interior point. NULL = not computed yet.
+  link_point        GEOMETRY(Point, 4326),            -- Landing point for the "open in Rapid" link: an OSM place node (dash_place_node) or the plateau_coverage interior point. Rewritten weekly by ingest/choose_link_points.py. NULL when neither exists; the API then falls back to repr_point.
   updated_at        TIMESTAMPTZ DEFAULT now()
 );
 -- Spatial index for point-in-boundary probes (OSM building city_code assignment).

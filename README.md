@@ -76,6 +76,7 @@ ingest/parse_wiki_imports.py       OSM wiki の imports_list から完了状況�
 ingest/load_osm_buildings.py       OSM の建物を dash_osm_buildings に入れ、行政界で city_code を付ける
 ingest/load_n03_boundaries.py      N03 の行政界を dash_city_master に入れる (年に一度、任意)
 ingest/load_place_nodes.py        OSM の place ノード (city / town / village) を dash_place_node に入れる
+ingest/choose_link_points.py      都市ごとに「Rapidで開く」のリンク先の点を選び、dash_city_master.link_point に書く
 ingest/compute_stats.py            建物カバレッジ率を計算し、dash_city_stats と dash_progress_history に書く
 
 osmium/fetch_region_buildings.sh   Geofabrik の地域別 pbf から建物を取り出す (バッチで使う)

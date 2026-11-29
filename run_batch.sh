@@ -61,4 +61,7 @@ done
 echo "== Phase 4-5: stats + rollup =="
 python3 "$HERE/ingest/compute_stats.py" --postgres-url "$PGURL"
 
+echo "== Phase 6: link points =="
+python3 "$HERE/ingest/choose_link_points.py" --postgres-url "$PGURL"
+
 echo "== batch done =="
