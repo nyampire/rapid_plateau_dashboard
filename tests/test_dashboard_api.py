@@ -65,6 +65,26 @@ def test_cities_list_and_single_and_404(client):
     assert client.get("/api/dashboard/cities/00000").status_code == 404
 
 
+def test_link_point_preferred_over_repr_point(client, db):
+    # link_point（リンク先の点）があれば、repr_point（代表点）より優先して返す
+    with db.cursor() as cur:
+        cur.execute("UPDATE dash_city_master SET link_point = ST_SetSRID(ST_MakePoint(139.012345, 35.054321), 4326) WHERE city_code = '11230'")
+    c = client.get("/api/dashboard/cities/11230").json()
+    assert float(c["repr_lat"]) == pytest.approx(35.054321)
+    assert float(c["repr_lon"]) == pytest.approx(139.012345)
+
+    # 一覧でも同じ点になる。13308は link_point も repr_point も無いので、repr_lat は None のまま
+    by_code = {x["city_code"]: x for x in client.get("/api/dashboard/cities").json()}
+    assert float(by_code["11230"]["repr_lat"]) == pytest.approx(35.054321)
+    assert by_code["13308"]["repr_lat"] is None
+
+    # link_point を NULL に戻すと、repr_point（35.793210）を返す
+    with db.cursor() as cur:
+        cur.execute("UPDATE dash_city_master SET link_point = NULL WHERE city_code = '11230'")
+    c = client.get("/api/dashboard/cities/11230").json()
+    assert float(c["repr_lat"]) == pytest.approx(35.793210)
+
+
 def test_geojson(client):
     r = client.get("/api/dashboard/cities.geojson")
     assert r.status_code == 200

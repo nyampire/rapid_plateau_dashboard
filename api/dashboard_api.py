@@ -126,16 +126,20 @@ SELECT COALESCE(json_agg(r), '[]'::json) FROM (
 """
 
 # city fields shared by /cities and /cities/{code}
-# repr_lat/lon: ST_PointOnSurface of boundary_geom (or coverage fallback for cities
-# absent from N03). Rounded to 6 dp (~0.1 m) — plenty for drawer deep-link URLs.
-# null when neither N03 nor coverage is present; frontend then falls back to a
-# name-search URL.
+# repr_lat/lon is the point the "open in Rapid" link lands on, chosen in this order:
+#   1. link_point: an OSM place node or the plateau_coverage interior point,
+#      chosen weekly by ingest/choose_link_points.py
+#   2. repr_point: ST_PointOnSurface of boundary_geom (N03), or the coverage
+#      fallback for cities absent from N03
+#   3. null when neither is present; the frontend then falls back to a
+#      name-search URL.
+# Rounded to 6 dp (~0.1 m) — plenty for drawer deep-link URLs.
 CITY_COLS = f"""
   m.city_code, m.city_name, m.prefecture, m.region, m.building_lods, m.spec_versions,
   m.in_local_db, m.osm_import_status,
   to_char(m.osm_import_date,'YYYY-MM-DD') AS osm_import_date, m.osm_validated,
-  round(ST_Y(m.repr_point)::numeric, 6) AS repr_lat,
-  round(ST_X(m.repr_point)::numeric, 6) AS repr_lon,
+  round(ST_Y(COALESCE(m.link_point, m.repr_point))::numeric, 6) AS repr_lat,
+  round(ST_X(COALESCE(m.link_point, m.repr_point))::numeric, 6) AS repr_lon,
   s.plateau_count, s.osm_count, s.intersecting_count, s.import_rate,
   CASE WHEN m.osm_import_status='done' THEN 'wiki'
        WHEN s.import_rate >= {RATE_DONE_THRESHOLD} THEN 'rate' END AS done_source

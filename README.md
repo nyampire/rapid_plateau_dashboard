@@ -75,6 +75,8 @@ ingest/load_city_master.py         都市マスタの CSV を dash_city_master �
 ingest/parse_wiki_imports.py       OSM wiki の imports_list から完了状況を読む
 ingest/load_osm_buildings.py       OSM の建物を dash_osm_buildings に入れ、行政界で city_code を付ける
 ingest/load_n03_boundaries.py      N03 の行政界を dash_city_master に入れる (年に一度、任意)
+ingest/load_place_nodes.py        OSM の place ノード (city / town / village) を dash_place_node に入れる
+ingest/choose_link_points.py      都市ごとに「Rapidで開く」のリンク先の点を選び、dash_city_master.link_point に書く
 ingest/compute_stats.py            建物カバレッジ率を計算し、dash_city_stats と dash_progress_history に書く
 
 osmium/fetch_region_buildings.sh   Geofabrik の地域別 pbf から建物を取り出す (バッチで使う)
@@ -116,13 +118,22 @@ python3 ingest/load_city_master.py data/plateau_city_master_2025.csv --postgres-
 # 3. 行政界を入れる (年に一度。N03 の geojson / shp / gml を渡す)
 python3 ingest/load_n03_boundaries.py <N03 のファイル> --postgres-url "$DATABASE_URL"
 
-# 4. 週次の処理をまとめて実行する
+# 4. placeノードを入れる (年に一度。抽出は手元のPCで行い、できた小さなファイルを渡す)
+osmium tags-filter -O -o place.osm.pbf japan-latest.osm.pbf n/place=city,town,village
+osmium export -O --add-unique-id=type_id --geometry-types=point -f geojsonseq -o place.geojsonseq place.osm.pbf
+python3 ingest/load_place_nodes.py <place.geojsonseq> --postgres-url "$DATABASE_URL"
+
+# 5. 週次の処理をまとめて実行する
 ./run_batch.sh --postgres-url "$DATABASE_URL"
 ./run_batch.sh --postgres-url "$DATABASE_URL" --regions "shikoku kyushu"   # 地域を絞る
 ```
 
 `parse_wiki_imports.py`は`--dry-run`を付けると、データベースに書かずに読み取り結果だけを表示します。
 `compute_stats.py`の`--city`は、試験のために1都市だけを計算するオプションです。
+
+placeノードの抽出は`osmium tags-filter`を使うので、メモリに余裕のある手元のPCで実行してください。
+小さなサーバで日本全体のpbfに対して実行しないでください。
+サーバに渡すのは、抽出でできた小さな`place.geojsonseq`だけです。
 
 OSMの建物を取り出すときに`osmium tags-filter`を使わないでください。
 メモリが1GBほどのサーバでは、メモリ不足で落ちる寸前まで使います（`docs/DESIGN.md`の11章）。

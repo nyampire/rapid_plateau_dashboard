@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Weekly PLATEAU dashboard aggregation batch.
-# Phases (DESIGN.md §5): wiki status -> per-region OSM fetch+load -> per-city stats + rollup.
+# Phases (DESIGN.md §5): wiki status -> per-region OSM fetch+load -> per-city stats + rollup -> link points.
 # A flock guards against concurrent runs; compute_stats also takes a DB advisory lock.
 # Temp pbf/geojsonseq are removed via trap (disk safety).
 #
@@ -60,5 +60,8 @@ done
 
 echo "== Phase 4-5: stats + rollup =="
 python3 "$HERE/ingest/compute_stats.py" --postgres-url "$PGURL"
+
+echo "== Phase 6: link points =="
+python3 "$HERE/ingest/choose_link_points.py" --postgres-url "$PGURL"
 
 echo "== batch done =="
